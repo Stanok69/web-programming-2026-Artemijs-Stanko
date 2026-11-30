@@ -4,6 +4,11 @@ import type { Deadline, DeadlineTone, Project } from "./types";
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+// week10: localStorage piekrišana — arī to pārbauda, nevis tic.
+export function isBoolean(value: unknown): value is boolean {
+  return typeof value === "boolean";
+}
+
 const isDeadlineTone = (value: unknown): value is DeadlineTone =>
   value === "urgent" || value === "soon" || value === "later";
 

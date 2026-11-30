@@ -46,7 +46,7 @@ function DashboardPage({ deadlines, activeCountText, onRetryDeadlines }: Dashboa
             tone="positive"
           />
           <StatCard index="03" label="Quiz average" value="84%" note="Last 4 quizzes" />
-          <WeatherCard />
+          <WeatherCard index="04" />
         </div>
       </section>
 
