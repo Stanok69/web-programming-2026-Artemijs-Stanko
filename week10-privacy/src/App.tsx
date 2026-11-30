@@ -4,9 +4,11 @@ import Layout from "./components/Layout";
 import { isProjectList } from "./guards";
 import { useFetch } from "./hooks/useFetch";
 import { useLocalStorage } from "./hooks/useLocalStorage";
+import { deleteMyData } from "./privacy";
 import DashboardPage from "./pages/DashboardPage";
 import DeadlinesPage from "./pages/DeadlinesPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import PrivacyPage from "./pages/PrivacyPage";
 import ProjectDetailsPage from "./pages/ProjectDetailsPage";
 import ProjectsPage from "./pages/ProjectsPage";
 import type { LoadState, Project } from "./types";
@@ -46,6 +48,17 @@ function App() {
     setLocalProjects([...localProjects, project]);
   }
 
+  // Secība ir svarīga: setLocalProjects([]) pats ieraksta "[]" localStorage.
+  // Tāpēc VISPIRMS notīrām stāvokli, un TIKAI TAD izdzēšam visu no localStorage.
+  function deleteAll(): void {
+    setLocalProjects([]);
+    try {
+      deleteMyData(localStorage);
+    } catch {
+      // Bloķēts localStorage — tur arī nav ko dzēst.
+    }
+  }
+
   return (
     <Routes>
       <Route element={<Layout />}>
@@ -77,6 +90,7 @@ function App() {
           path="deadlines"
           element={<DeadlinesPage deadlines={deadlines} onRetry={onRetryDeadlines} />}
         />
+        <Route path="privacy" element={<PrivacyPage onDeleteAll={deleteAll} />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

@@ -8,6 +8,7 @@ function Layout() {
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    document.title = pathname === "/privacy" ? "Your data · CampusFlow" : "CampusFlow Dashboard";
   }, [pathname]);
 
   return (
