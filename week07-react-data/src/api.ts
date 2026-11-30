@@ -7,8 +7,9 @@ const WEATHER_URL =
   "https://api.open-meteo.com/v1/forecast?latitude=56.95&longitude=24.11&current=temperature_2m,wind_speed_10m,weather_code&timezone=Europe%2FRiga";
 const REQUEST_TIMEOUT_MS = 8000;
 
-const getJson = async (url: string): Promise<unknown> => {
-  const response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+const getJson = async (url: string, signal: AbortSignal): Promise<unknown> => {
+  const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]);
+  const response = await fetch(url, { signal: requestSignal });
 
   if (!response.ok) {
     throw new Error(`Request failed with status ${response.status}.`);
@@ -44,8 +45,8 @@ const isProjectList = (value: unknown): value is Project[] =>
 const isDeadlineList = (value: unknown): value is Deadline[] =>
   Array.isArray(value) && value.every(isDeadline);
 
-export const fetchProjects = async (): Promise<Project[]> => {
-  const data = await getJson(PROJECTS_URL);
+export const fetchProjects = async (signal: AbortSignal): Promise<Project[]> => {
+  const data = await getJson(PROJECTS_URL, signal);
 
   if (!isProjectList(data)) {
     throw new Error("Projects came back in an unexpected format.");
@@ -54,8 +55,8 @@ export const fetchProjects = async (): Promise<Project[]> => {
   return data;
 };
 
-export const fetchDeadlines = async (): Promise<Deadline[]> => {
-  const data = await getJson(DEADLINES_URL);
+export const fetchDeadlines = async (signal: AbortSignal): Promise<Deadline[]> => {
+  const data = await getJson(DEADLINES_URL, signal);
 
   if (!isDeadlineList(data)) {
     throw new Error("Deadlines came back in an unexpected format.");
@@ -64,8 +65,8 @@ export const fetchDeadlines = async (): Promise<Deadline[]> => {
   return data;
 };
 
-export const fetchWeather = async (): Promise<CurrentWeather> => {
-  const data = await getJson(WEATHER_URL);
+export const fetchWeather = async (signal: AbortSignal): Promise<CurrentWeather> => {
+  const data = await getJson(WEATHER_URL, signal);
 
   if (!isRecord(data) || !isRecord(data.current)) {
     throw new Error("Weather came back in an unexpected format.");
