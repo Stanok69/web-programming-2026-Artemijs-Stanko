@@ -23,6 +23,8 @@ Web programmēšanas kursa semestra darbu repozitorijs.
   katra push dara `npm run lint`, `npm run build` un `npm test`.
 - [`week09-security`](./week09-security) — drošības audits: drošs aprakstu formatējums, CSP
   `preview` galvenē, `npm audit` CI un lēmumi `SECURITY.md`.
+- [`week10-privacy`](./week10-privacy) — privātums pēc dizaina: laikapstākļi tikai pēc piekrišanas,
+  lapa `/privacy` ar eksportu un dzēšanu, datu inventārs `PRIVACY.md`.
 
 ## Dokumentācija
 
@@ -45,6 +47,9 @@ Web programmēšanas kursa semestra darbu repozitorijs.
 - [week09 AI_USAGE.md](./week09-security/AI_USAGE.md)
 - [week09 REFLECTION.md](./week09-security/REFLECTION.md)
 - [week09 SECURITY.md](./week09-security/SECURITY.md)
+- [week10 AI_USAGE.md](./week10-privacy/AI_USAGE.md)
+- [week10 REFLECTION.md](./week10-privacy/REFLECTION.md)
+- [week10 PRIVACY.md](./week10-privacy/PRIVACY.md)
 
 ## Arhīvs
 

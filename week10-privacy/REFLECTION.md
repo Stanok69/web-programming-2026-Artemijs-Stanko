@@ -1,33 +1,33 @@
 # Individuālā refleksija
 
-## 1. Ekranēšana, ko es vairs neuztveru kā pašsaprotamu
+## 1. Inventārs pirms jebkādām izmaiņām
 
-8. nedēļā React ekranēšana bija vienkārši "tā jau ir". Šonedēļ ierakstīju projekta aprakstā `<img src="x" onerror="alert('XSS')">` un pārliecinājos: `alert` neparādījās, DOM nebija `<img>`, bet `<p>` bija redzams kā `&lt;img …&gt;`. Pēc tam uz laiku nomainīju rindu uz `dangerouslySetInnerHTML` — tas pats apraksts uzreiz izraisīja `alert('XSS')`, un tas atkārtojās pēc pārlādēšanas, jo apraksts glabājas `localStorage` ar atslēgu `campusflow.week09.localProjects`. Tas bija pirmais brīdis, kad "datu saglabāšana" un "drošība" man savienojās vienā ķēdē: kļūdaini saglabāts teksts tiek atkal ielikts lapā pēc katras pārlādēšanas.
+Uzdevums lika vispirms saskaitīt, nevis uzreiz dzēst. DevTools `Local Storage` cilnē uz `localhost:5173` sākumā bija tukšs — izstrādes laikā nedēļas bija atvērtas uz dažādiem portiem. Tāpēc atvēru avota kodu un atradu atslēgas `campusflow.week05…week09.localProjects` un `campusflow.week09.weatherConsent`, pēc tam ievietoju tās pārlūkā, lai redzētu, kā tās parādīsies eksportā un sarakstā. Tas bija noderīgi: vairs nebija „kaut kādi veci dati”, bet konkrēts saraksts ar desmit nedēļu atslēgām un vienu ārēju pieprasījumu.
 
-Vēl izmēģināju `<script>alert('script')</script>` — ar `dangerouslySetInnerHTML` tas **neizpildījās**, bet `<b>Bold</b>` kļuva par īstu elementu. Secinājums: "script netiek izpildīts" vēl nav drošības pierādījums; pietiek ar vienu `<img onerror>`, lai iegūtu JavaScript izpildi.
+Network cilnē pārbaudīju arī laikapstākļu pieprasījumu. Uz `api.open-meteo.com` bez manas ziņas aizgāja `Referer` ar mana lapas adresi, `User-Agent` ar operētājsistēmu un pārlūku, `Accept-Language: ru`, kā arī IP adrese — pat ja tā nav atsevišķā galvenē. Koordinātas `56.95, 24.11` ir Rīgas centrs, nevis mana atrašanās vieta. 9. nedēļā es par to vispār nedomāju; atverot Dashboard, pieprasījums vienkārši notika.
 
-## 2. Kāpēc mans formāts ir tikai `**treknraksts**`
+## 2. Piekrišana mainīja nevis nosacījumu, bet komponenšu struktūru
 
-Pasūtītājs gribēja treknrakstu. Ātrais ceļš — atļaut HTML — izrādījās tieši tas caurums, kuru tikko biju demonstrējis. Tāpēc uzrakstīju `renderRichText`: sadalu tekstu ar `\n`, katru rindu ar `**`, nepāra daļas ieliku `<strong>`, pārējās paliku kā parasts React teksts. `<br>` rodas no mana elementa, ne no lietotāja HTML. Testā `shows HTML from the user as text, not as elements` pārbauda, ka `<img>` DOM vispār nav; kad īslaicīgi aizstāju funkciju ar `dangerouslySetInnerHTML`, krita 4 no 5 testiem. Tas mani pārliecināja, ka tests nav tikai "zaļš kvadrātiņš" — tas tieši sargā izvēlēto drošo pieeju.
+Sākumā gribēju ielikt `if (!consent) return …` turpat, kur jau bija `useFetch(fetchWeather)`. Oxlint uzreiz pateica, ka hooks tiek izsaukts nosacīti: `React Hook "useFetch" is called conditionally`. Tas man atgādināja 7. nedēļas noteikumu — hooku secība ir fiksēta. Tāpēc sadalīju `WeatherCard` divās daļās: vecākie lasa piekrišanu un izlemj, kuru komponenti rādīt; `LiveWeather` parādās tikai tad, kad piekrišana ir, un tikai tur dzīvo `useFetch`. Tagad nav ne viena ceļa, kā pieprasījums var notikt pirms lietotāja klikšķa. Pārbaudīju gan ar testu ar `vi.spyOn(fetch)`, gan ar Network cilni tīrā pārlūkā.
 
-Apzināti neveidoju pilnu markdown parseri. Nepāra `**` padara pēdējo daļu treknu (`"a **b"` → `b` treknrakstā); tas ir dokumentēts un pieņemami, jo mērķis bija tikai drošs minimāls formatējums, nevis visu markdown atbalsts. Jo mazāk noteikumu, jo mazāk vietu kļūdai.
+Pats pievienoju arī negatīvo eksperimentu: nomainīju `if (!consent)` uz `if (false)`. Krita abi jaunie testi — nebija pogas **Show weather** un pieprasījums tika izsaukts uzreiz. Tas pierāda, ka testi sargā tieši piekrišanas vārtus, ne tikai pogas esamību.
 
-## 3. CSP: divi izmēģinājumi, kas mainīja izpratni
+## 3. Kāpēc dzēšana bija jāpārbauda divreiz
 
-Lai gan React nu jau ekranē, CSP ir otrā aizsardzības līnija. Galveni lieku `vite.config.ts` caur `preview.headers`, ne `<meta>`: izstrādes serveris ievieto inline skriptus un stilus, un stingra CSP tur salautu Vite darbu. Pārbaudīju Dokumenta atbildi `npm run preview` — tur galvene ir, visi maršruti strādā, konsolē nav kļūdu; savukārt `npm run dev` atbildē tās nav.
+`deleteMyData` varēja būt vienkāršs cikls pāri `storage.length`, bet tad pēc `removeItem` indeksi nobīdās. Eksperiments to parādīja ļoti skaidri: krita tieši tests *deletes CampusFlow data and leaves other apps alone*, un atlikušā atslēga bija `campusflow.week05.localProjects`. Tāpēc vispirms savācam visas atslēgas masīvā un tikai tad dzēšam.
 
-Pirmais izmēģinājums: ar pagaidu `dangerouslySetInnerHTML` un `<img onerror="alert('XSS')">` uz gatavās lapas `alert` **neizpildījās**. Konsolē bija skaidrs ziņojums, ka inline notikumu apstrādātājs pārkāpj `script-src 'self'`. Otrais izmēģinājums: izņēmu `https://api.open-meteo.com` no `connect-src` — kartīte kļuva *Weather unavailable*, konsolē parādījās bloķēts `fetch`, un tīkla cilnē pieprasījums vispār neaizgāja. Tātad CSP nav tikai "garš teksts konfigurācijā": tā tieši izslēdz gan inline kodu, gan neparedzētus savienojumus. Abas pagaidu izmaiņas atjaunoju un nekommitēju.
+Otrais pārsteigums bija lielāks. Apmainīju vietām divas rindas `App.tsx`: vispirms dzēstu visu, pēc tam `setLocalProjects([])`. Lapā parādījās ziņa „deleted” un saraksts bija tukšs, bet `Application` cilnē atkal bija `campusflow.week10.localProjects` ar vērtību `[]` — pats `useLocalStorage` bija to ierakstījis no jauna. Secība ir daļa no funkcionalitātes, nevis stilistika. Pareizais ceļš: vispirms notīrīt stāvokli, pēc tam dzēst krātuvi.
 
-## 4. Atkarību audits
+## 4. Eksports kā pārbaudāms fails, nevis pogas efekts
 
-Pirms eksperimenta `npm audit` rādīja 0 ievainojamību. Instalēju `lodash@4.17.20` un auds uzreiz ziņoja **1 high**: četras dažādas problēmas — *Command Injection*, *ReDoS*, koda injekcija caur `_.template` un prototipa piesārņojums. `npm audit fix --dry-run` parādīja, ka labojums ir 4.18.1; pēc instalēšanas auds bija tīrs. Pēc tam pakotni izņēmu atpakaļ, un projekts palika bez lodash. Neizmantoju `--force`: tas var uzkraut jaunu galveno versiju un salauzt būvējumu. CI solim izvēlējos `--audit-level=high` — lai mazs padoms no kādas attālas `devDependencies` pakotnes nepadara katru push sarkanu, bet high joprojām aptur izlaidi.
+Man nepietika ar to, ka poga parāda „Your file has been downloaded.”. Ar `URL.createObjectURL` starpspiežu izlasīju pašu Blob saturu: tur bija projekts ar `**bold**` aprakstu, visas veco nedēļu atslēgas, piekrišana un `exportedAt`, bet nebija `other-app.token`. Bojāts JSON (`"{oops"`) eksportā palika kā teksts un nemeta kļūdu — tas ir svarīgi, jo lietotājs nedrīkst zaudēt datus tikai tāpēc, ka kādā atslēgā ir kļūdaina vērtība.
 
-## 5. Tokena un CSRF lēmums
+Divsoļu dzēšana arī šķita „par daudz klikšķu”, līdz pārbaudīju, kas notiek pēc pirmā: nekas netiek dzēsts, parādās skaidrs brīdinājums un ir **Cancel**. Tas ir tieši tas, ko privātuma gadījumā vēlos — nejaušs klikšķis nedzēš visu.
 
-Ar ievainojamo kodu izmēģināju `<img src="x" onerror="alert(localStorage.getItem('campusflow.week09.localProjects'))">`. `alert` parādīja visu saglabāto projektu masīvu. Ja tur glabātos pieteikšanās tokens, XSS to iegūtu bez jebkādas piekļuves serverim. Tāpēc savā lēmumā `SECURITY.md` izvēlējos sīkfailu ar `HttpOnly; Secure; SameSite=Lax`: JavaScript to neredz, pārlūks pats pievieno pieprasījumiem, un `Secure` liek izmantot HTTPS.
+## 5. VDAR nav tikai garš dokuments
 
-Tomēr sīkfails vien nav pietiekams — no citas vietnes var panākt, ka pārlūks nosūta pieprasījumu ar manu sīkfailu. Tā ir CSRF. `SameSite=Lax` aptur lielāko daļu šādu gadījumu, bet datus mainošiem pieprasījumiem es papildus prasītu CSRF tokenu un `Origin` pārbaudi. Ja CampusFlow vairs nebūtu jāatver no ārējām saitēm, izvēlētos `Strict`. Šis lēmums ir plāns nākotnei — šonedēļ pieteikšanās vēl nav, tāpēc to neieviešu kodā.
+`PRIVACY.md` rakstīju, katram principam piesaistot konkrētu vietu kodā. Datu minimizēšana (5. pants) ir fiksētās Rīgas koordinātas un geolokācijas trūkums. Aizsardzība pēc noklusējuma (25. pants) ir izslēgti laikapstākļi un divu komponenšu `WeatherCard`. Piekļuves tiesības (15. pants) ir atslēgu saraksts, dzēšanas tiesības (17. pants) ir divsoļu dzēšana, pārnesamība (20. pants) ir JSON eksports. Kad principi ir saistīti ar konkrētām rindām, paziņojums vairs nav vispārīgs teksts, kuru varētu kopēt jebkurai lietotnei.
 
-## 6. Kas mainījās manā darbā kopumā
+## 6. Kas palika no iepriekšējām nedēļām
 
-8. nedēļā es pārbaudīju, ka tests pamanīs salauztu kodu. 9. nedēļā pārbaudīju, ka **uzbrukums netiek izpildīts** — ne caur React, ne caur CSP, ne caur atkarībām. Galvenā atšķirība: drošību nevar pierādīt ar vienu zaļu komandu. Jāredz gan `alert`, gan konsoles ziņojums, gan tīkla pieprasījums, gan audita izvade. Gala pārbaudē `npm run lint`, `npm run build`, `npm test` (40 testi 7 failos) un `npm audit` visi ir tīri; visi izmēģinājumi atjaunoti un `git status` ir tīrs.
+Visi 40 testi joprojām iziet, `renderRichText` rāda `<img onerror>` kā tekstu, CSP joprojām ir `preview.headers` bez `'unsafe-inline'`/`'unsafe-eval'`, un `npm audit` joprojām ir tīrs. Jaunā lapa arī pārbaudīta ar `npm run preview`: eksports, dzēšana un laikapstākļi strādāja, konsolē nebija CSP kļūdu. Galu galā `npm run lint`, `npm run build`, `npm test` (48 testi 9 failos) un `npm audit` bija tīri, un visas pagaidu izmaiņas bija atjaunotas.

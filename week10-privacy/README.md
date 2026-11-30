@@ -1,103 +1,95 @@
-# CampusFlow — 9. nedēļa: drošības audits
+# CampusFlow — 10. nedēļa: privātums pēc dizaina
 
-9. nedēļas versija balstās uz `week08-tests`. Lapa izskatās tāpat, bet apraksti atbalsta drošu formatējumu, `vite preview` atbild ar Content Security Policy, atkarības tiek auditētas gan lokāli, gan GitHub Actions, un ir izveidots `SECURITY.md`.
-
-> Uzbrukuma izmēģinājumi veikti **tikai savā lapā uz sava datora**.
+10. nedēļas versija balstās uz `week09-security`. Lapa izskatās tāpat, bet laikapstākļi vairs netiek ielādēti bez lietotāja piekrišanas, ir jauna lapa `/privacy` ar datu eksportu un dzēšanu, un izveidots `PRIVACY.md`.
 
 ## Tehnoloģijas
 
 - Vite, React 19, TypeScript (`strict`), Tailwind CSS 4, Oxlint
 - React Router 8, Vitest 4 + jsdom 27, Testing Library
-- CSP caur `preview.headers` (ne `<meta>`), `npm audit` lokāli un CI
+- 9. nedēļas CSP joprojām darbojas `vite preview`; `npm audit` ir gan lokāli, gan CI
 
 ## Palaišana
 
 ```bash
 npm install
-npm run dev          # izstrādes serveris (bez CSP)
+npm run dev          # izstrādes serveris
 npm run lint
 npm run build
 npm test
-npm audit            # pilns atkarību audits
-npm run preview      # gatavā lapa ar CSP galveni
+npm audit
+npm run preview      # gatavā lapa ar CSP
 ```
 
 ## Struktūra
 
 ```text
-week09-security/
-├── SECURITY.md                # audita tabula, CSP, atkarības, tokens un CSRF
-├── vite.config.ts             # preview.headers ar CSP; test.environment = "jsdom"
+week10-privacy/
+├── PRIVACY.md                  # datu inventārs, ko nevācam, VDAR principi, vecās atslēgas
 ├── src/
-│   ├── richText.tsx           # renderRichText: tikai **treknraksts** un jauna rinda
-│   ├── richText.test.tsx      # 5 testi (HTML kā teksts, bold, <br>, tukšs, nepāra **)
-│   ├── pages/ProjectDetailsPage.tsx  # izmanto renderRichText
-│   └── pārējie 8. nedēļas faili
+│   ├── privacy.ts              # campusFlowKeys, listStoredData, exportMyData, deleteMyData, downloadJson
+│   ├── privacy.test.ts         # 6 testi
+│   ├── components/
+│   │   ├── WeatherCard.tsx     # piekrišanas vārti + LiveWeather ar useFetch
+│   │   ├── WeatherCard.test.tsx # 2 testi: bez piekrišanas nav fetch; pēc klikšķa ir
+│   │   ├── StatCard.tsx        # papildus children (poga)
+│   │   └── Footer.tsx          # saite uz /privacy
+│   ├── pages/PrivacyPage.tsx   # paziņojums, atslēgu saraksts, eksports, divsoļu dzēšana
+│   ├── guards.ts               # + isBoolean
+│   └── pārējie 9. nedēļas faili
 ├── public/api/*.json
 ├── AI_USAGE.md
 └── REFLECTION.md
 ```
 
-Gala kodā nav `dangerouslySetInnerHTML`, `innerHTML`, `eval` vai `new Function`. CSP satur `script-src 'self'` un `style-src 'self'` — bez `'unsafe-inline'` un `'unsafe-eval'`.
+## Privātums pēc noklusējuma
 
-## Drošs formatējums
+`WeatherCard` ir sadalīts divās komponentēs. Ārējā lasa piekrišanu ar `useLocalStorage<boolean>("campusflow.week10.weatherConsent", false, isBoolean)` un, ja tās nav, atgriež `StatCard` ar pogu **Show weather**. Iekšējā `LiveWeather` izsauc `useFetch(fetchWeather)` — tā parādās tikai pēc piekrišanas. Tādējādi `fetch` nav ne izsaukts pirms `return`, ne nosacījuma iekšā.
 
-`renderRichText(text)` sadala tekstu rindās un pēc tam pa `**`. Nepāra daļas kļūst par `<strong>`, pārējais paliek parasts teksts, kuru React ekranē:
+Pārbaudīts pārlūkā: ar tīru `localStorage` Network cilnē nav neviena pieprasījuma uz `open-meteo`; pēc **Show weather** parādās viens pieprasījums; pēc pārlādēšanas izvēle saglabājas; pēc **Turn off** un pārlādēšanas atkal nav pieprasījumu.
 
-```tsx
-<span key={lineIndex}>
-  {lineIndex > 0 && <br />}
-  {line.split("**").map((part, partIndex) =>
-    partIndex % 2 === 1 ? <strong key={partIndex}>{part}</strong> : part,
-  )}
-</span>
-```
+## Datu lapa `/privacy`
 
-Tātad `<img src="x" onerror="alert(1)">` lapā ir redzams kā **teksts**, ne elements. Apraksta lauks jau ir `<textarea>`, tāpēc jaunas rindas ir iespējamas. Nepāra `**` (piem., `"a **b"`) padara pēdējo daļu treknu — tas ir dokumentēts testā un ir pieņemami, jo neparedz striktu markdown parseri.
+- Paziņojums cilvēku valodā: kas glabājas, kur, kāpēc, cik ilgi un kam tiek nosūtīts.
+- Saraksts no `listStoredData(localStorage)`: visas `campusflow.` atslēgas, arī no vecajām nedēļām, un izmērs baitos. Ja nav nekas — *Nothing is stored.*
+- **Export my data** → `campusflow-data.json`, kurā ir `app`, `exportedAt` un visu atslēgu saturs (bojāts JSON tiek atgriezts kā teksts).
+- **Delete my data** → otrs klikšķis **Yes, delete everything**; pirms tā parādās brīdinājums un ir arī **Cancel**.
+- Kājenē katrā lapā ir saite **Privacy**; lapas virsraksts ir `Your data · CampusFlow`.
 
-## Content Security Policy
+Dzēšanas secība `App.tsx`: vispirms `setLocalProjects([])`, pēc tam `deleteMyData(localStorage)`. `deleteMyData` dzēš tikai atslēgas ar prefiksu `campusflow.` — citu lietotņu dati uz tās pašas adreses paliek.
 
-`preview.headers` pievieno dokumenta atbildei:
+## Testi
 
-```text
-default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:;
-connect-src 'self' https://api.open-meteo.com; object-src 'none'; base-uri 'self';
-form-action 'self'; frame-ancestors 'none'
-```
+| Fails | Testu | Ko pārbauda |
+|---|---:|---|
+| `privacy.test.ts` | 6 | atslēgu atlase (arī vecās), dzēšana, eksports bez citu lietotņu datiem, `exportedAt`, bojāts JSON, UTF-8 baiti |
+| `WeatherCard.test.tsx` | 2 | pirms piekrišanas `fetch` nav izsaukts; pēc **Show weather** ir izsaukts un piekrišana saglabāta |
+| pārējie 7. testu faili | 40 | no 9. nedēļas |
 
-Katras direktīvas skaidrojums ir `SECURITY.md`. Pārbaudīts: `npm run preview` dokumenta atbildē ir galvene, visi maršruti un laikapstākļi strādā, konsolē nav CSP kļūdu.
-
-## Atkarību audits
-
-- `npm audit` pašreizējai pakotņu kopai: **0 ievainojamību**.
-- Eksperiments ar `lodash@4.17.20`: **1 high** (*Command Injection*, *ReDoS*, koda injekcija un prototipa piesārņojums); labots versijā **4.18.1**. Pakotne pēc tam izņemta.
-- GitHub Actions steps: `npm audit --audit-level=high` pēc `npm ci`, pirms lint/build/test.
+Kopā **48 testi 9 failos**. Testos nav `any`, `@ts-ignore` vai tipu pārvērstu datu caur `as`.
 
 ## Izmēģinājumi (pēc veikšanas atjaunoti, nekommitēti)
 
-1. Ar parastu React ekranēšanu `<img ... onerror>` lapā bija teksts, `alert` neparādījās, DOM nebija `<img>`.
-2. Ar `dangerouslySetInnerHTML` tas pats apraksts izraisīja `alert('XSS')` arī pēc pārlādēšanas (apraksts glabājas `localStorage`). `<script>alert('script')</script>` neizpildījās (innerHTML to neizpilda), bet `<b>Bold</b>` kļuva īsts elements.
-3. Ar ievainojamo kodu `alert(localStorage.getItem('campusflow.week09.localProjects'))` parādīja visu saglabāto projektu saturu — tāpēc tokenu tur neglabātu.
-4. `renderRichText` īslaicīgi nomainīts uz `dangerouslySetInnerHTML`: pirmais tests kļuva sarkans (*expected `<img>` to be null*).
-5. Ar CSP un ievainojamo `dangerouslySetInnerHTML` `alert` **netika parādīts** — konsolē ziņojums par `script-src 'self'` pārkāpumu.
-6. Izņemot Open-Meteo no `connect-src`: laikapstākļu kartīte rādīja *Weather unavailable*, konsolē CSP pārkāpums.
-7. `npm run dev` dokumenta atbildē CSP nav; `npm run preview` ir.
+1. `useFetch(fetchWeather)` pēc `if (!consent) { return … }`: `npm run lint` deva `react-hooks(rules-of-hooks): React Hook "useFetch" is called conditionally`.
+2. `deleteMyData` dzēš cilpas laikā: krita tests *deletes CampusFlow data and leaves other apps alone* — palika `campusflow.week05.localProjects`, jo indeksi nobīdījās.
+3. `if (!consent)` nomainīts uz `if (false)`: krita abi `WeatherCard` testi — nebija pogas **Show weather** un pieprasījums notika uzreiz.
+4. Apmaiņa dzēšanas secībā: pēc *Delete my data* `localStorage` palika `campusflow.week10.localProjects` ar vērtību `[]`, lai gan lapā bija ziņa par izdzēšanu.
+5. Ar `npm run preview` un 9. nedēļas CSP eksports, dzēšana un laikapstākļi strādā; konsolē nav CSP kļūdu; dokumenta atbildē ir CSP galvene.
+6. Eksporta saturs pārbaudīts ar `URL.createObjectURL` starpspiežu: JSON satur Rīgas projektu, veco nedēļu atslēgas un piekrišanu, bet ne `other-app.token`.
 
 ## Pārbaude
 
-- `npm run lint`, `npm run build`, `npm test` — bez kļūdām; 40 testi 7 failos.
-- 8. nedēļas pārbaudes joprojām iziet (testu faili, CI, filtrs, maršruti).
-- Projekta apraksta XSS strings tiek rādīts kā teksts; `This is **important**` kļūst treknrakstā.
-- Mapē `src` nav aizliegtu kodu; CSP galvene un atkarību solis ir GitHub Actions žurnālā.
+- `npm run lint`, `npm run build`, `npm test` un `npm audit` — bez kļūdām; 48/48 testi zaļi, 0 ievainojamību.
+- 9. nedēļas pārbaudes iziet: drošs `renderRichText`, CSP, Actions audita solis.
+- Mapē `src` nav `dangerouslySetInnerHTML`, `innerHTML`, `eval`, `new Function`, `navigator.geolocation` vai `localStorage.clear()`; `localStorage` tiek lietots tikai `useLocalStorage.ts` un `privacy.ts`.
 
 ## Kontrolpunktu vēsture
 
-1. `Create week09-security from week08-tests`
-2. `Add safe rich text for project descriptions`
-3. `Test that user HTML is shown as text`
-4. `Add Content Security Policy to preview`
-5. `Audit dependencies locally and in CI`
-6. `Write SECURITY.md`
+1. `Create week10-privacy from week09-security`
+2. `Load weather only after consent`
+3. `Add privacy helpers with tests`
+4. `Add privacy page with export and delete`
+5. `Link privacy notice in the footer`
+6. `Write PRIVACY.md`
 7. Dokumentācija
 
 ## Autors

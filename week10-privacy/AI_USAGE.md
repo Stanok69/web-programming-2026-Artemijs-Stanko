@@ -5,33 +5,37 @@
 
 ## Kam izmantoju MI
 
-- `renderRichText` un tā testu struktūras plānošanai: kā sadalīt pēc jaunām rindām un `**`, lai viss pārējais paliktu React ekranēts teksts.
-- CSP direktīvu saraksta un `preview.headers` iestatījuma pārbaudei, kā arī izmēģinājumu scenāriju (inline `onerror`, `connect-src`, `dev` bez galvenes) izveidei.
-- `npm audit` izvades interpretācijai (lodash 4.17.20 → high, labots 4.18.1) un GitHub Actions audita soļa pievienošanai.
-- `SECURITY.md` četru sadaļu un audita tabulas melnraksta sagatavošanai; CSRF un `SameSite` skaidrojumu pārbaudei pret OWASP/MDN.
-- Dokumentācijas melnrakstiem un rezultātu apkopošanai.
+- Datu inventāra plānošanai: kādas atslēgas meklēt avota kodā un kādas galvenes nosūta Open-Meteo pieprasījums (`Referer`, `User-Agent`, `Accept-Language`, IP).
+- `WeatherCard` pārrakstīšanai divās komponentēs, lai `useFetch` neatrastos pēc `return` un pirms piekrišanas nebūtu neviens pieprasījums.
+- `privacy.ts` funkcionalitātes un `privacy.test.ts` / `WeatherCard.test.tsx` testu plānošanai.
+- `PrivacyPage` struktūrai un divsoļu dzēšanas loģikai, kā arī `PRIVACY.md` četru sadaļu un VDAR principu tabulas melnrakstam.
+- Dokumentācijas melnrakstiem un izmēģinājumu rezultātu apkopošanai.
 
 ## Kuru kodu būtiskā apjomā ģenerēja MI
 
-- `src/richText.tsx` un `src/richText.test.tsx` (pilni faili).
-- Izmaiņa `src/pages/ProjectDetailsPage.tsx` (`renderRichText`).
-- `vite.config.ts` CSP bloks un `.github/workflows/week09-security.yml` audita solis.
-- `SECURITY.md`, `README.md`, `AI_USAGE.md` un `REFLECTION.md` melnraksti.
+- `src/privacy.ts` un `src/privacy.test.ts` (pilni faili pēc uzdevuma parauga).
+- `src/components/WeatherCard.tsx`, `src/components/WeatherCard.test.tsx`, `src/pages/PrivacyPage.tsx`.
+- Izmaiņas `src/App.tsx`, `src/guards.ts`, `src/components/StatCard.tsx`, `src/components/Footer.tsx`, `src/components/Layout.tsx`.
+- `PRIVACY.md`, `README.md`, `AI_USAGE.md` un `REFLECTION.md` melnraksti.
 
 ## Ko pārbaudīju un pārveidoju pats
 
-- DevTools pārbaudīju, ka parasts React neveido `<img>` no apraksta un ka nav `alert`; pēc tam ar īslaicīgu `dangerouslySetInnerHTML` redzēju pretējo.
-- Pārliecinājos, ka gala kodā nav `dangerouslySetInnerHTML`, `innerHTML`, `eval` vai `new Function`, un ka CSP nav `'unsafe-inline'`/`'unsafe-eval'`.
-- Ar salauztu `renderRichText` pārbaudīju, ka pirmais tests kļūst sarkans; pēc tam atjaunoju failu.
-- Palaidu visas trīs komandas un `npm audit`; 40 testi zaļi, 0 ievainojamību pēc lodash izņemšanas.
-- Pārbaudīju GitHub Actions žurnālu: audita solis ir klāt un palaidiens ir veiksmīgs.
+- Pārlūkā ar tīru `localStorage` pārbaudīju Network cilni: pirms piekrišanas nav neviens `open-meteo` pieprasījums; pēc **Show weather** ir viens; pēc **Turn off** atkal nav.
+- Starpspiedzot `URL.createObjectURL`, izlasīju lejupielādēto JSON un pārliecinājos, ka tur ir veco nedēļu atslēgas, projekts un piekrišana, bet nav `other-app.token`.
+- Pēc divsoļu dzēšanas pārbaudīju `Object.keys(localStorage)` — palika tikai `other-app.token`.
+- Salauzu trīs vietas pēc kārtas: hook pēc `return` (oxlint kļūda), dzēšana cilpas laikā (krita viens privacy tests), piekrišanas vārtu noņemšana (krita abi WeatherCard testi). Visas izmaiņas atjaunoju.
+- Apmainīju dzēšanas secību un redzēju, ka atkal parādās `campusflow.week10.localProjects = []`; atjaunoju pareizo secību.
+- Palaidu `npm run lint`, `npm run build`, `npm test` un `npm audit`; pārbaudīju arī `npm run preview` ar 9. nedēļas CSP — konsolē nav kļūdu.
 
 ## MI ieteikumi, kurus noraidīju
 
-- MI piedāvāja formatējumam izmantot `dangerouslySetInnerHTML` vai "sanitizēt ar regex", izdzēšot `<script>`. Noraidīju: 3.2. izmēģinājumā uzbrukums strādāja caur `<img onerror>`, un `<script>` bija lieks. Tā vietā paši veidojam React elementus.
-- MI ieteica CSP ievietot `<meta>` tagā, lai tā būtu arī `dev` režīmā. Noraidīju: Vite izstrādes serveris lieto inline skriptus un stilus, un uzdevums prasa pārbaudīt stingru CSP uz gatavās lapas.
-- Neizmantoju `npm audit fix --force`, lai nejauši neuzliktu jaunu galveno versiju.
+- **`localStorage.clear()` dzēšanai.** Tas izdzēstu arī `other-app.token` un jebkuras citas lietotnes datus uz tās pašas adreses. Izmantoju `deleteMyData` ar prefiksa filtru.
+- **`navigator.geolocation` laikapstākļiem.** Rīgas koordinātas jau ir fiksētas; precīza atrašanās vieta būtu lieka un pretrunā datu minimizēšanai.
+- **`useEffect`, lai sinhronizētu piekrišanu.** `useLocalStorage` jau saglabā vērtību; papildu efekts būtu lieks, un šonedēļ `useEffect` atļauts tikai `useFetch.ts` un `Layout.tsx`.
+- **`window.confirm` apstiprinājumam.** Tā vietā izveidoju divus soļus ar `useState`, lai lapas izskats būtu vienāds un tests varētu atrast pogas pēc teksta.
+- **Gatavs privātuma politikas teksts ar „e-pasta vākšanu” un „analītikas sīkfailiem”.** CampusFlow to nedara, tāpēc šāds teksts būtu nepatiess. Uzrakstīju paziņojumu par konkrēti šo lietotni.
+- **CDN sīkfailu baneris.** Tas būtu trešās puses skripts, kuru CSP arī bloķētu.
 
 ## Ko pārbaudīju pats, neuzticoties MI atbildei
 
-Ar CSP ievainojamais inline `onerror` neizpildījās — konsolē bija konkrēts `script-src 'self'` pārkāpums. Kad no `connect-src` izņēmu Open-Meteo, laikapstākļu kartīte kļuva *Weather unavailable* un konsolē parādījās bloķēts pieprasījums. Savukārt `npm run dev` dokumentam CSP galvenes nebija. Šie trīs novērojumi apstiprināja, ka galvene darbojas tieši tad, kad gaidīts, nevis tikai "ir у config".
+MI solīja, ka „pēc dzēšanas viss būs tukšs”. Praksē, apmainot divas rindas vietām, `useLocalStorage` atkal ierakstīja `[]` — tas bija redzams tikai `Application` cilnē, nevis lapā. Tāpat MI ieteica `fetch` turēt vienā komponentē ar `if`; oxlint uzreiz parādīja `rules-of-hooks`. Šie divi novērojumi mainīja gan kodu, gan to, kā es pārbaudu apgalvojumus: nepietiek ar zaļu ziņojumu uz ekrāna, jāskatās arī pati krātuve un lintera izvade.
