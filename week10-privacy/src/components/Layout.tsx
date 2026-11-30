@@ -17,7 +17,7 @@ function Layout() {
       <main className="flex-1">
         <Outlet />
       </main>
-      <Footer note="Week 7 — React data" />
+      <Footer note="Week 10 — Privacy by design" />
     </div>
   );
 }
