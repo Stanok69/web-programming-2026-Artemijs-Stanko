@@ -44,7 +44,7 @@ export function validate(values: FormValues): ValidationResult {
       ? parsedProgress
       : null;
 
-  if (title.length < 3) {
+  if (title.length < 2) {
     errors.title = "Title must be at least 3 characters.";
   }
 
