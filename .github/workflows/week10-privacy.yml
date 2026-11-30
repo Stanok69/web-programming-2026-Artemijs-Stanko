@@ -1,0 +1,41 @@
+# Šis fails atrodas REPOZITORIJA SAKNĒ: .github/workflows/week10-privacy.yml
+# (nevis mapē week10-privacy). GitHub darbplūsmas meklē tikai šeit.
+name: week10-privacy
+
+# Kad palaist: katrā push uz jebkuru zaru un katrā pull request.
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    # Visas `run` komandas izpildās mapē week10-privacy (uz `uses` soļiem tas neattiecas).
+    defaults:
+      run:
+        working-directory: week10-privacy
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check and build
+        run: npm run build
+
+      - name: Run tests
+        run: npm test
