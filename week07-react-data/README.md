@@ -1,15 +1,16 @@
-# CampusFlow — 6. nedēļa: maršrutēšana un lietotnes struktūra
+# CampusFlow — 7. nedēļa: React ielādē datus pats
 
-CampusFlow 6. nedēļas versija turpina 5. nedēļas darbu: API dati joprojām ienāk caur props
-no `main.tsx`, pievienotie projekti glabājas `App` stāvoklī un `localStorage`. Šonedēļ viena
-garā lapa ir sadalīta atsevišķās lapās ar īstām adresēm, izmantojot **React Router**
-deklaratīvo režīmu.
+7. nedēļas versija balstās uz `week06-router`. Lapa izskatās un strādā tāpat, bet datu
+ielāde ir pārcelta no `main.tsx` uz React komponentēm. `main.tsx` vairs nezina ne par
+kādu API — tas tikai vienreiz uzzīmē lietotni.
 
 ## Tehnoloģijas
 
 - Vite, React 19, TypeScript (`strict`), Tailwind CSS 4, Oxlint
-- **React Router 8** — pakotne `react-router`, nevis `react-router-dom`
+- React Router 8 (`react-router`, ne `react-router-dom`)
 - Open-Meteo laikapstākļu API
+
+Jaunas pakotnes šonedēļ nav vajadzīgas.
 
 ## Palaišana
 
@@ -18,112 +19,111 @@ npm install
 npm run dev
 npm run build
 npm run lint
+npm run preview
 ```
-
-## Maršruti
-
-| Adrese | Lapa |
-|---|---|
-| `/` | Dashboard: Hero, statistika, 3 tuvākie termiņi, Resources |
-| `/projects` | Visi projekti, filtrs, forma *Add a project* |
-| `/projects/:projectId` | Viena projekta detaļas; id ir adresē |
-| `/deadlines` | Visi termiņi |
-| jebkura cita | 404 lapa |
-
-`App.tsx` atgriež `Routes`/`Route`. Maršruts bez `path` ir kopīgais `Layout` ar `Header`,
-`Outlet` un `Footer`. `index` ir lapa vecāka adresē (`/`), `:projectId` ir mainīga adreses
-daļa, bet `*` ir viss pārējais. `main.tsx` aptin `App` ar `BrowserRouter`.
 
 ## Struktūra
 
 ```text
-week06-router/
-├── public/api/projects.json       # 4 API projekti
-├── public/api/deadlines.json      # 5 termiņi
+week07-react-data/
+├── public/api/projects.json       # 4 projekti; termiņi 2026.12–2027.01
+├── public/api/deadlines.json      # 5 termiņi 2026.12.01–2026.12.23
 ├── src/
-│   ├── main.tsx                   # BrowserRouter, LoadState un root.render
-│   ├── App.tsx                    # localProjects, withLocalProjects un Routes
-│   ├── format.ts                  # formatDate, daysUntil, splitDate
-│   ├── projectStyles.ts           # kopīgas krāsu un tekstu kartes
-│   ├── validation.ts, api.ts, guards.ts, types.ts, weather.ts
-│   ├── hooks/useLocalStorage.ts
-│   ├── pages/
-│   │   ├── DashboardPage.tsx
-│   │   ├── ProjectsPage.tsx
-│   │   ├── ProjectDetailsPage.tsx
-│   │   ├── DeadlinesPage.tsx
-│   │   └── NotFoundPage.tsx
-│   └── components/
-│       ├── Layout.tsx un pārējie 5. nedēļas komponenti
-│       ├── Header.tsx (NavLink)
-│       ├── Hero.tsx, ProjectCard.tsx, DeadlineSection.tsx
-│       └── DeadlineItem.tsx
+│   ├── main.tsx                   # tikai viens root.render
+│   ├── App.tsx                    # useFetch(fetchProjects), useFetch(fetchDeadlines), Routes
+│   ├── api.ts                     # getJson(url, signal), fetch* (signal)
+│   ├── hooks/
+│   │   ├── useFetch.ts            # useEffect + AbortController + attempt + retry
+│   │   └── useLocalStorage.ts     # bez useEffect (kā 6. nedēļā)
+│   ├── components/
+│   │   ├── Layout.tsx             # useEffect ar pathname: scrollTo(..., "instant")
+│   │   ├── WeatherCard.tsx        # useFetch(fetchWeather) pats
+│   │   └── pārējie 6. nedēļas komponenti
+│   ├── pages/                     # Dashboard, Projects, ProjectDetails, Deadlines, 404
+│   ├── types.ts un guards.ts      # nemainīti no week06-router
+│   └── format.ts, projectStyles.ts, validation.ts, weather.ts
 ├── AI_USAGE.md
 └── REFLECTION.md
 ```
 
 ## Datu plūsma
 
-- `App` saņem `projects`, `deadlines` un `weather` kā `LoadState<...>`, kā arī abas
-  `onRetry...` funkcijas.
-- `useLocalStorage<Project[]>("campusflow.week06.localProjects", [], isProjectList)` glabā
-  pievienotos projektus; `withLocalProjects()` tos sapludina ar API projektiem.
-- `DashboardPage` iegūst gatavu *Active projects* skaitli kā tekstu, rāda Hero, četras
-  kartītes, `DeadlineSection` ar `limit={3}` un Resources.
-- `ProjectsPage` rāda `ProjectSection` ar filtru un kontrolēto formu.
-- `DeadlinesPage` rāda `DeadlineSection` bez limita — visi 5 termiņi, virsraksts
-  *All deadlines*, nav saites *See all*.
-- `ProjectDetailsPage` saņem `projects` un `onRetry`, nolasa `projectId` ar `useParams()`
-  un projektu atrod ar `find()`.
+1. `App` izsauc `useFetch(fetchProjects)` un `useFetch(fetchDeadlines)`. Hook tur
+   `LoadState<T>` un `attempt`. Kad datos notiek izmaiņa, React pārzīmē komponentes pats —
+   `root.render` vairs netiek saukts atkārtoti.
+2. `WeatherCard` izsauc `useFetch(fetchWeather)` sevī. Tāpēc laikapstākļi ielādējas katru
+   reizi, kad tiek atvērts Dashboard, un tiek atcelti, ja lietotājs aiziet, kamēr tie vēl
+   ielādējas. Projekti un termiņi dzīvo `App`, tāpēc tie ielādējas tikai vienreiz.
+3. `retry()` uzreiz ieliek `loading` un palielina `attempt`; efekts ar atkarību
+   `[fetcher, attempt]` sākas no jauna. Tiek ielādēti tikai tie dati, kuriem lietotājs
+   nospieda *Try again*.
+4. `useLocalStorage<Project[]>("campusflow.week07.localProjects", [], isProjectList)` glabā
+   pievienotos projektus; `withLocalProjects()` tos apvieno ar API projektiem.
 
-## Saites
+## AbortSignal un tīrīšana
 
-Galvenē ir tikai trīs `NavLink` saites: *Dashboard* (`/`, ar `end`), *Projects*
-(`/projects`) un *Deadlines* (`/deadlines`). *Projects* paliek aktīva arī detaļu lapā.
-Logotips ir `Link to="/"` un aizver mobilo izvēlni. Hero *View projects* veda uz
-`/projects`, bet *Open resources* paliek `<a href="#resources">` — tas ir enkurs tajā pašā
-lapā. `ProjectCard` ved uz `/projects/${project.id}`, `DeadlineSection` saite *See all*
-ved uz `/deadlines`. Citas CampusFlow lapas netiek atvērtas ar `<a href="/...">`, tāpēc
-pāreja notiek bez pārlādes un API pieprasījumi neatkārtojas.
+`api.ts` funkcēm ir viens arguments — `AbortSignal`:
 
-## Projekta detaļas
+```ts
+const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(8000)]);
+const response = await fetch(url, { signal: requestSignal });
+```
 
-Secība: atpakaļ saite `← All projects`, pēc tam:
+Pieprasījums apstājas, ja komponente pazūd **vai** ja serveris neatbild 8 sekundēs.
+`useFetch` tīrīšanā izsauc `controller.abort()`. Atcelts pieprasījums nav kļūda:
+`if (!controller.signal.aborted)` neļauj parādīties *Could not load data* pēc aiziešanas
+no lapas.
 
-1. `loading` → `LoadingBox text="Loading project…"`;
-2. `error` → `ErrorBox` ar *Try again*;
-3. `success`, bet nav atrasts → `EmptyBox` *Project not found* ar meklēto id;
-4. detaļas: kategorija, statuss, nosaukums, apraksts, termiņš, progress.
+Dev režīmā `StrictMode` apzināti palaiž efektu divreiz: pirmais pieprasījums tiek atcelts
+(*canceled*), otrs pabeidzas. `npm run preview` (ražošanas būvējums) dara vienu pieprasījumu.
 
-Termiņa teksts nāk no `format.ts`: `Submitted Nov 9`, `Due Nov 18 — in 16 days` vai
-`Overdue since ...`. `projectId` ir `string | undefined`, salīdzināšanai ar `===` tas
-netraucē, un `as` netiek lietots.
+## Ritinājums
 
-## 404 lapa
+`Layout` lieto `useLocation()` un efektu ar atkarību `pathname`:
 
-`NotFoundPage` izmanto `useLocation()`, parāda nepareizo `pathname` kā tekstu un piedāvā
-`Link to="/"`. Tā atrodas `Layout` iekšpusē, tāpēc galvene un kājene ir redzamas.
+```ts
+window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+```
 
-## Tipu drošība un pārbaudes
+`behavior: "instant"` ir nepieciešams, jo `index.css` ir `scroll-behavior: smooth` — ar
+`auto` lapa uz augšu "aizbrauktu". Enkurs `#resources` joprojām strādā, jo mainās tikai
+`hash`, ne `pathname`.
 
-- Nav `any`, `@ts-ignore`, `useEffect`, `createBrowserRouter`, `loader`, `useLoaderData`,
-  `react-router-dom`, `innerHTML`, `dangerouslySetInnerHTML` vai `querySelector`.
-- `as` nav izmantots ne API, ne localStorage, ne adreses parametru datiem.
-- `fetch` ir tikai `api.ts`, `localStorage` — tikai `hooks/useLocalStorage.ts`.
-- `src/types.ts`, `src/api.ts` un `src/guards.ts` ir tādi paši kā `week05-state`.
-- Pārbaudīti visi 5. nedēļas gadījumi un visi 15 jaunie 6. nedēļas gadījumi, tostarp
-  tiešās adreses ar F5, navigācija bez pārlādes, back/forward, aktīvā saite, 3/5 termiņi,
-  projekta detaļas un nezināms id, ielādes/kļūdas stāvokļi, pašu projekts pēc pārlādes,
-  skaitītājs, 404, HTML kā teksts, 390 px izvēlne un teksta saglabāšana pēc atkārtotas
-  `main.tsx` zīmēšanas.
+## Izmēģinājumi (pēc veikšanas atjaunoti)
+
+1. Ar `console.log` efektā dev režīmā redzams `effect start`, `cleanup`, `effect start`;
+   divi `deadlines.json`, pirmais atcelts. Preview režīmā — viens pieprasījums.
+2. Bez atkarību masīva lapa palika ielādes stāvoklī, *Network* saraksts pieauga ar desmitiem
+   atkārtotu pieprasījumu sekundē; konsole klusēja, `npm run lint` brīdināja par neizmantotu
+   `attempt`.
+3. `useFetch((signal) => fetchProjects(signal))` komponentes iekšā dev jaunu funkciju katrā
+   zīmēšanā — atkal atkārtoti `projects.json` pieprasījumi. `npm run build` un `npm run lint`
+   to neatrada.
+4. Ar `setTimeout(3000)` laikapstākļos, aizejot no Dashboard, pieprasījums tika atcelts;
+   atgriežoties kartīte rādīja *Loading weather…* un pēc tam datus, bez kļūdas konsolē.
+
+## Pārbaude
+
+- `npm run build` un `npm run lint` — bez kļūdām un brīdinājumiem.
+- Dev režīmā `/`: `projects.json`, `deadlines.json` un `forecast` katrs divreiz, pirmais
+  atcelts; preview režīmā — katrs vienreiz.
+- Navigācijā starp lapām projekti un termiņi vairs netiek ielādēti; `forecast` parādās
+  katru reizi, kad atver Dashboard.
+- *Try again* pēc bloķēta `deadlines.json`: *Loading deadlines…* → saraksts, atkārtoti ielādēts
+  tikai `deadlines.json`.
+- Ar `setTimeout` projektu ielādē `/projects/p-responsive-portfolio` vispirms rāda
+  *Loading project…*, nekad *Project not found*.
+- 390 px logā *See all* un *Open project* atver lapu no augšas (`scrollY = 0`); *Open
+  resources* joprojām ritina līdz `#resources`.
+- Saglabāti arī visi 6. nedēļas gadījumi: maršruti, filtrs, forma, 404, localStorage.
 
 ## Kontrolpunktu vēsture
 
-1. `Create week06-router from week05-state`
-2. `Add React Router and a shared Layout`
-3. `Split the dashboard into pages`
-4. `Add project details with a URL parameter`
-5. `Add the 404 page and connect all links`
+1. `Create week07-react-data from week06-router`
+2. `Pass an AbortSignal through the API layer`
+3. `Add the useFetch hook`
+4. `Load data in components and simplify main.tsx`
+5. `Scroll to the top on route change`
 6. Dokumentācija
 
 ## Autors

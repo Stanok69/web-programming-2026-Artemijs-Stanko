@@ -16,6 +16,9 @@ Web programmēšanas kursa semestra darbu repozitorijs.
   failā, projekti `App` stāvoklī un saglabāšana ar pašu `useLocalStorage<T>` hook.
 - [`week06-router`](./week06-router) — CampusFlow sadalīts lapās ar React Router: kopīgs
   `Layout`, maršruti `/`, `/projects`, `/projects/:projectId`, `/deadlines` un 404 lapa.
+- [`week07-react-data`](./week07-react-data) — datu ielāde pārcelta uz React: pašu `useFetch<T>`
+  ar `AbortSignal`, `WeatherCard` ielādē laikapstākļus pats, ritinājums uz augšu pie maršruta
+  maiņas.
 
 ## Dokumentācija
 
@@ -31,6 +34,8 @@ Web programmēšanas kursa semestra darbu repozitorijs.
 - [week05 REFLECTION.md](./week05-state/REFLECTION.md)
 - [week06 AI_USAGE.md](./week06-router/AI_USAGE.md)
 - [week06 REFLECTION.md](./week06-router/REFLECTION.md)
+- [week07 AI_USAGE.md](./week07-react-data/AI_USAGE.md)
+- [week07 REFLECTION.md](./week07-react-data/REFLECTION.md)
 
 ## Arhīvs
 
