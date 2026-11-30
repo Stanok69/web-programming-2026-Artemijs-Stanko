@@ -1,23 +1,17 @@
 import { Route, Routes } from "react-router";
+import { fetchDeadlines, fetchProjects } from "./api";
 import Layout from "./components/Layout";
 import { isProjectList } from "./guards";
+import { useFetch } from "./hooks/useFetch";
 import { useLocalStorage } from "./hooks/useLocalStorage";
 import DashboardPage from "./pages/DashboardPage";
 import DeadlinesPage from "./pages/DeadlinesPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import ProjectDetailsPage from "./pages/ProjectDetailsPage";
 import ProjectsPage from "./pages/ProjectsPage";
-import type { CurrentWeather, Deadline, LoadState, Project } from "./types";
+import type { LoadState, Project } from "./types";
 
-const STORAGE_KEY = "campusflow.week06.localProjects";
-
-interface AppProps {
-  projects: LoadState<Project[]>;
-  deadlines: LoadState<Deadline[]>;
-  weather: LoadState<CurrentWeather>;
-  onRetryProjects: () => void;
-  onRetryDeadlines: () => void;
-}
+const STORAGE_KEY = "campusflow.week07.localProjects";
 
 function withLocalProjects(
   state: LoadState<Project[]>,
@@ -30,13 +24,9 @@ function withLocalProjects(
   return { status: "success", data: [...state.data, ...local] };
 }
 
-function App({
-  projects,
-  deadlines,
-  weather,
-  onRetryProjects,
-  onRetryDeadlines,
-}: AppProps) {
+function App() {
+  const { state: projects, retry: onRetryProjects } = useFetch(fetchProjects);
+  const { state: deadlines, retry: onRetryDeadlines } = useFetch(fetchDeadlines);
   const [localProjects, setLocalProjects] = useLocalStorage<Project[]>(
     STORAGE_KEY,
     [],
@@ -64,7 +54,6 @@ function App({
           element={
             <DashboardPage
               deadlines={deadlines}
-              weather={weather}
               activeCountText={activeCountText}
               onRetryDeadlines={onRetryDeadlines}
             />

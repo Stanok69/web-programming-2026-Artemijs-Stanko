@@ -5,21 +5,15 @@ import Resources from "../components/Resources";
 import SectionHeading from "../components/SectionHeading";
 import StatCard from "../components/StatCard";
 import WeatherCard from "../components/WeatherCard";
-import type { CurrentWeather, Deadline, LoadState } from "../types";
+import type { Deadline, LoadState } from "../types";
 
 interface DashboardPageProps {
   deadlines: LoadState<Deadline[]>;
-  weather: LoadState<CurrentWeather>;
   activeCountText: string;
   onRetryDeadlines: () => void;
 }
 
-function DashboardPage({
-  deadlines,
-  weather,
-  activeCountText,
-  onRetryDeadlines,
-}: DashboardPageProps) {
+function DashboardPage({ deadlines, activeCountText, onRetryDeadlines }: DashboardPageProps) {
   return (
     <>
       <Announcement />
@@ -52,7 +46,7 @@ function DashboardPage({
             tone="positive"
           />
           <StatCard index="03" label="Quiz average" value="84%" note="Last 4 quizzes" />
-          <WeatherCard weather={weather} />
+          <WeatherCard />
         </div>
       </section>
 
