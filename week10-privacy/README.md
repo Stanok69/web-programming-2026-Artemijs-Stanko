@@ -80,7 +80,7 @@ Kopā **48 testi 9 failos**. Testos nav `any`, `@ts-ignore` vai tipu pārvērstu
 
 - `npm run lint`, `npm run build`, `npm test` un `npm audit` — bez kļūdām; 48/48 testi zaļi, 0 ievainojamību.
 - 9. nedēļas pārbaudes iziet: drošs `renderRichText`, CSP, Actions audita solis.
-- Mapē `src` nav `dangerouslySetInnerHTML`, `innerHTML`, `eval`, `new Function`, `navigator.geolocation` vai `localStorage.clear()`; `localStorage` tiek lietots tikai `useLocalStorage.ts` un `privacy.ts`.
+- Mapē `src` nav `dangerouslySetInnerHTML`, `innerHTML`, `eval`, `new Function` vai `navigator.geolocation`. Lietotnes kodā `localStorage` tiek lietots tikai `useLocalStorage.ts` un `privacy.ts`; `localStorage.clear()` ir vienīgi testu sagatavošanā, lai katrs tests sāktu ar tīru vidi.
 
 ## Kontrolpunktu vēsture
 
