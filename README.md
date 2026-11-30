@@ -19,6 +19,8 @@ Web programmēšanas kursa semestra darbu repozitorijs.
 - [`week07-react-data`](./week07-react-data) — datu ielāde pārcelta uz React: pašu `useFetch<T>`
   ar `AbortSignal`, `WeatherCard` ielādē laikapstākļus pats, ritinājums uz augšu pie maršruta
   maiņas.
+- [`week08-tests`](./week08-tests) — CampusFlow ar 35 Vitest testiem un GitHub Actions, kas pēc
+  katra push dara `npm run lint`, `npm run build` un `npm test`.
 
 ## Dokumentācija
 
@@ -36,6 +38,8 @@ Web programmēšanas kursa semestra darbu repozitorijs.
 - [week06 REFLECTION.md](./week06-router/REFLECTION.md)
 - [week07 AI_USAGE.md](./week07-react-data/AI_USAGE.md)
 - [week07 REFLECTION.md](./week07-react-data/REFLECTION.md)
+- [week08 AI_USAGE.md](./week08-tests/AI_USAGE.md)
+- [week08 REFLECTION.md](./week08-tests/REFLECTION.md)
 
 ## Arhīvs
 

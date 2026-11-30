@@ -5,44 +5,31 @@
 
 ## Kam izmantoju MI
 
-- `useFetch` hook struktūras plānošanai: `LoadState<T>`, `attempt`, `AbortController`, tīrīšana
-  un `retry`.
-- `AbortSignal.any([...])` pievienošanai `api.ts` funkcēm, lai apvienotu komponentes atcelšanu
-  un 8 sekunžu noildzi.
-- `main.tsx` vienkāršošanai līdz vienam `root.render`, datu ielādes pārcelšanai uz `App` un
-  `WeatherCard`.
-- `Layout` ritinājuma efektam ar `pathname` atkarību un `behavior: "instant"`.
-- Eksperimentu plānošanai un rezultātu interpretācijai, kā arī dokumentācijas melnrakstiem.
+- Vitest 4 un jsdom 27 instalēšanai ar precīzām versijām, kā arī `vite.config.ts` un `package.json` skriptu iestatīšanai.
+- Tīras funkcijas `filterProjects` izveidei un tās testu melnrakstam.
+- Datumu, validācijas un komponenšu testu plānošanai: kādu ievadu dot, ko sagaidīt, kur izmantot `vi.fn()` un `afterEach(cleanup)`.
+- GitHub Actions faila pārbaudei un CI kļūdu (oxlint skenēja `node_modules`, trūka kopēto failu) interpretācijai.
+- Eksperimentu rezultātu apkopošanai un dokumentācijas melnrakstiem.
 
 ## Kuru kodu būtiskā apjomā ģenerēja MI
 
-- `src/hooks/useFetch.ts` (pilns fails).
-- Izmaiņas `src/api.ts` (tikai `signal` arguments un `AbortSignal.any`).
-- Izmaiņas `src/App.tsx`, `src/main.tsx`, `src/components/WeatherCard.tsx`,
-  `src/components/Layout.tsx`, `src/pages/DashboardPage.tsx`.
-- `README.md`, `AI_USAGE.md` un `REFLECTION.md` melnraksti.
+- `src/projectFilter.ts` un `src/projectFilter.test.ts` (pilni faili).
+- `src/format.test.ts`, `src/validation.test.ts`, `src/components/*.test.tsx` (pilni faili).
+- Izmaiņas `src/format.ts` (`today` kā parametrs), `src/components/ProjectList.tsx` (`filterProjects`).
+- `.eslintignore`, `README.md`, `AI_USAGE.md` un `REFLECTION.md` melnraksti.
 
 ## Ko pārbaudīju un pārveidoju pats
 
-- Pārliecinājos, ka `src/types.ts` un `src/guards.ts` nav mainīti un ka `api.ts` satur tikai
-  4. sadaļā aprakstītās izmaiņas (visi pagaidu `setTimeout` un citi eksperimenti izņemti).
-- Pārbaudīju, ka `useEffect` ir tikai `useFetch.ts` un `Layout.tsx`, bet `useLocalStorage`
-  palika bez efekta.
-- Pārbaudīju, ka `fetcher` ir tieši funkcija no `api.ts`, nevis iekšēja funkcija komponentē.
-- Palaidu `npm run build` un `npm run lint` pēc katra kontrolpunkta un pārliecinājos, ka pēdējā
-  reizē nav ne kļūdu, ne brīdinājumu.
+- Palaidu visus testus pēc katra kontrolpunkta: galu galā 35 testi 6 failos.
+- Pārbaudīju, ka testu faili ir blakus pārbaudāmajiem failiem un ka nekur nav `any`, `@ts-ignore` vai `@ts-expect-error`.
+- Salauzu kodu katrā attiecīgajā failā un pārliecinājos, ka tieši atbilstošais testu fails kļūst sarkans.
+- Atjaunoju visas pagaidu izmaiņas (`< 2`, bez `cleanup`, bez `await`, bez tipa sašaurināšanas) un pārliecinājos, ka `git status` ir tīrs.
+- Pārbaudīju GitHub Actions žurnālu: apzināti salauztais palaidiens krita solī *Run tests*, pēc labojuma palaidiens ir veiksmīgs.
 
 ## Viens MI ieteikums, kuru noraidīju
 
-MI ieteica `useFetch` efektā pašā sākumā ielikt `setState({ status: "loading" })`, lai
-"vienmēr būtu droši". Noraidīju, jo linteris brīdina par sinhronu `setState` efektā, un
-uzdevumā noteikts ielādi uzrādīt `retry()` funkcijā. Tāpat neinstalēju TanStack Query/SWR —
-šonedēļ mērķis ir izprast, kā ielāde darbojas iekšā.
+MI ieteica testā rakstīt `expect(result.project.progress).toBe(40)` bez tipa sašaurināšanas, jo "Vitest tomēr palaiž". `npm test` tiešām izgāja, bet `npm run build` deva TS2339. Atstāju `if (!result.ok) return;` — tieši tāpēc GitHub dara gan `npm run build`, gan `npm test`.
 
 ## Ko pārbaudīju pats, neuzticoties MI atbildei
 
-Dev režīmā ar konsoles logiem redzēju `effect start` → `cleanup` → `effect start` un divus
-`deadlines.json`, no kuriem pirmais bija atcelts; preview režīmā bija tikai viens pieprasījums.
-Bez atkarību masīva un ar iekšēju `fetcher` funcion *Network* sarakstā sākās atkārtoti
-pieprasījumi, lai gan `npm run build` un `npm run lint` klusēja. Ar `setTimeout` pārbaudīju,
-ka aiziešana no Dashboard atceļ laikapstākļu pieprasījumu un ka atgriešanās nerāda kļūdu.
+Neņēmu MI piedāvātos Jest un `toBeInTheDocument()` — šonedēļ prasīts tikai Vitest un parastie `expect`. Neinstalēju jaunāko Vitest/jsdom, lai nerastos Node 20 saderības problēmas. Bez `afterEach(cleanup)` un bez `await` testi krita tieši tā, kā aprakstīts uzdevumā, lai gan statiskā analīze to neparādīja.

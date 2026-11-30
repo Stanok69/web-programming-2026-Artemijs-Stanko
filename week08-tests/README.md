@@ -1,130 +1,106 @@
-# CampusFlow — 7. nedēļa: React ielādē datus pats
+# CampusFlow — 8. nedēļa: testi un CI
 
-7. nedēļas versija balstās uz `week06-router`. Lapa izskatās un strādā tāpat, bet datu
-ielāde ir pārcelta no `main.tsx` uz React komponentēm. `main.tsx` vairs nezina ne par
-kādu API — tas tikai vienreiz uzzīmē lietotni.
+8. nedēļas versija balstās uz `week07-react-data`. Lapa izskatās un strādā tāpat; pievienoti automātiskie testi un GitHub Actions, kas pēc katra `git push` pārbauda lintu, būvējumu un testus.
 
 ## Tehnoloģijas
 
 - Vite, React 19, TypeScript (`strict`), Tailwind CSS 4, Oxlint
-- React Router 8 (`react-router`, ne `react-router-dom`)
-- Open-Meteo laikapstākļu API
+- React Router 8 (`react-router`)
+- Vitest 4 + jsdom 27, `@testing-library/react` 16, `@testing-library/user-event` 14
+- GitHub Actions (`ubuntu-latest`, Node 22)
 
-Jaunas pakotnes šonedēļ nav vajadzīgas.
+Versijas ir fiksētas: Vitest 4 un jsdom 27. Jaunākas versijas ar Node 20 nepalaiž testus (*Failed to start forks worker*).
 
 ## Palaišana
 
 ```bash
 npm install
-npm run dev
-npm run build
-npm run lint
+npm run dev          # lapa
+npm run lint         # Oxlint
+npm run build        # tsc -b && vite build (pārbauda arī testu tipus)
+npm test             # visi testi vienreiz
+npm run test:watch   # testi no jauna pēc katras saglabāšanas
 npm run preview
 ```
 
 ## Struktūra
 
 ```text
-week07-react-data/
-├── public/api/projects.json       # 4 projekti; termiņi 2026.12–2027.01
-├── public/api/deadlines.json      # 5 termiņi 2026.12.01–2026.12.23
+week08-tests/
+├── .eslintignore              # oxlint neievēro node_modules un dist (arī Linux CI)
+├── .oxlintrc.json             # no 7. nedēļas
+├── vite.config.ts             # defineConfig no "vitest/config", environment: "jsdom"
 ├── src/
-│   ├── main.tsx                   # tikai viens root.render
-│   ├── App.tsx                    # useFetch(fetchProjects), useFetch(fetchDeadlines), Routes
-│   ├── api.ts                     # getJson(url, signal), fetch* (signal)
-│   ├── hooks/
-│   │   ├── useFetch.ts            # useEffect + AbortController + attempt + retry
-│   │   └── useLocalStorage.ts     # bez useEffect (kā 6. nedēļā)
+│   ├── projectFilter.ts       # tīra funkcija filterProjects(projects, filter)
+│   ├── projectFilter.test.ts  # 5 testi
+│   ├── format.ts              # daysUntil(date, today = new Date())
+│   ├── format.test.ts         # 10 testi (datumi + describeWeather)
+│   ├── validation.test.ts     # 13 testi
 │   ├── components/
-│   │   ├── Layout.tsx             # useEffect ar pathname: scrollTo(..., "instant")
-│   │   ├── WeatherCard.tsx        # useFetch(fetchWeather) pats
-│   │   └── pārējie 6. nedēļas komponenti
-│   ├── pages/                     # Dashboard, Projects, ProjectDetails, Deadlines, 404
-│   ├── types.ts un guards.ts      # nemainīti no week06-router
-│   └── format.ts, projectStyles.ts, validation.ts, weather.ts
+│   │   ├── ProjectList.tsx    # izmanto filterProjects
+│   │   ├── ProjectList.test.tsx
+│   │   ├── ProjectFilters.test.tsx
+│   │   └── ErrorBox.test.tsx
+│   └── pārējie 7. nedēļas faili (bez izmaiņām)
+├── public/api/*.json
 ├── AI_USAGE.md
 └── REFLECTION.md
 ```
 
-## Datu plūsma
+Vienīgā izmaiņa lietotnes kodā: filtra loģika pārcelta no `ProjectList.tsx` uz `src/projectFilter.ts`. `src/App.tsx` atslēga nomainīta uz `campusflow.week08.localProjects`. Testu faili atrodas blakus pārbaudāmajiem failiem.
 
-1. `App` izsauc `useFetch(fetchProjects)` un `useFetch(fetchDeadlines)`. Hook tur
-   `LoadState<T>` un `attempt`. Kad datos notiek izmaiņa, React pārzīmē komponentes pats —
-   `root.render` vairs netiek saukts atkārtoti.
-2. `WeatherCard` izsauc `useFetch(fetchWeather)` sevī. Tāpēc laikapstākļi ielādējas katru
-   reizi, kad tiek atvērts Dashboard, un tiek atcelti, ja lietotājs aiziet, kamēr tie vēl
-   ielādējas. Projekti un termiņi dzīvo `App`, tāpēc tie ielādējas tikai vienreiz.
-3. `retry()` uzreiz ieliek `loading` un palielina `attempt`; efekts ar atkarību
-   `[fetcher, attempt]` sākas no jauna. Tiek ielādēti tikai tie dati, kuriem lietotājs
-   nospieda *Try again*.
-4. `useLocalStorage<Project[]>("campusflow.week07.localProjects", [], isProjectList)` glabā
-   pievienotos projektus; `withLocalProjects()` tos apvieno ar API projektiem.
+## Testu pārskats
 
-## AbortSignal un tīrīšana
+| Fails | Testu | Ko pārbauda |
+|---|---:|---|
+| `projectFilter.test.ts` | 5 | `all` kopējot sarakstu, `active`, `done`, tukšs rezultāts, tukšs saraksts |
+| `format.test.ts` | 10 | šodiena, nākotne, pagātne, mēneša robeža, diennakts laiks, nepareizs datums, formēšana, laikapstākļu kodi |
+| `validation.test.ts` | 13 | derīga forma, robežas (3 rakstzīmes, 200 rakstzīmes, 100 %), visi lauki, 5 progressa varianti |
+| `ProjectFilters.test.tsx` | 2 | `aria-pressed`, `onChange` ar `vi.fn()` pēc klikšķa |
+| `ErrorBox.test.tsx` | 2 | kļūdas teksts, `Try again` vienreiz izsauc `onRetry` |
+| `ProjectList.test.tsx` | 2 | filtrs komponentē, ielādes stāvoklis |
 
-`api.ts` funkcēm ir viens arguments — `AbortSignal`:
+Kopā **35 testi 6 failos**. Testos nav `any`, `@ts-ignore` vai `as` datu pārveidošanai; tips sašaurināts ar `if (!result.ok) return;`.
 
-```ts
-const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(8000)]);
-const response = await fetch(url, { signal: requestSignal });
-```
+## GitHub Actions
 
-Pieprasījums apstājas, ja komponente pazūd **vai** ja serveris neatbild 8 sekundēs.
-`useFetch` tīrīšanā izsauc `controller.abort()`. Atcelts pieprasījums nav kļūda:
-`if (!controller.signal.aborted)` neļauj parādīties *Could not load data* pēc aiziešanas
-no lapas.
+Repozitorija saknē atrodas `.github/workflows/week08-tests.yml`:
 
-Dev režīmā `StrictMode` apzināti palaiž efektu divreiz: pirmais pieprasījums tiek atcelts
-(*canceled*), otrs pabeidzas. `npm run preview` (ražošanas būvējums) dara vienu pieprasījumu.
+1. `actions/checkout@v7`
+2. `actions/setup-node@v7` ar Node 22
+3. `npm ci` (tieši no `package-lock.json`)
+4. `npm run lint`
+5. `npm run build`
+6. `npm test`
 
-## Ritinājums
-
-`Layout` lieto `useLocation()` un efektu ar atkarību `pathname`:
-
-```ts
-window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-```
-
-`behavior: "instant"` ir nepieciešams, jo `index.css` ir `scroll-behavior: smooth` — ar
-`auto` lapa uz augšu "aizbrauktu". Enkurs `#resources` joprojām strādā, jo mainās tikai
-`hash`, ne `pathname`.
+`working-directory: week08-tests` attiecas uz visām `run` komandām. Ja kāds solis krīt, nākamie nepalaižas. Vēsturē ir apzināti neveiksmīgs palaidiens (`Break validation on purpose`) un pēc tā veiksmīgs (`Restore validation after the CI experiment`).
 
 ## Izmēģinājumi (pēc veikšanas atjaunoti)
 
-1. Ar `console.log` efektā dev režīmā redzams `effect start`, `cleanup`, `effect start`;
-   divi `deadlines.json`, pirmais atcelts. Preview režīmā — viens pieprasījums.
-2. Bez atkarību masīva lapa palika ielādes stāvoklī, *Network* saraksts pieauga ar desmitiem
-   atkārtotu pieprasījumu sekundē; konsole klusēja, `npm run lint` brīdināja par neizmantotu
-   `attempt`.
-3. `useFetch((signal) => fetchProjects(signal))` komponentes iekšā dev jaunu funkciju katrā
-   zīmēšanā — atkal atkārtoti `projects.json` pieprasījumi. `npm run build` un `npm run lint`
-   to neatrada.
-4. Ar `setTimeout(3000)` laikapstākļos, aizejot no Dashboard, pieprasījums tika atcelts;
-   atgriežoties kartīte rādīja *Loading weather…* un pēc tam datus, bez kļūdas konsolē.
+1. `title.length < 3` → `< 2`: krita tests *rejects a title shorter than three characters*: `Expected` bija `{ ok: false, errors: { title: … } }`, `Received` — `{ ok: true, project: { title: "ab" } }`. Tests ar `"abc"` neuzķēra izmaiņu, jo abās versijās 3 rakstzīmes ir derīgas.
+2. Bez `afterEach(cleanup)`: otrais tests krita ar *Found multiple elements with the role "button" and name "Done"* — pirmais tests palika DOM.
+3. Bez `await userEvent.click(...)`: tests ziņoja *expected "vi.fn()" to be called 1 times, but got 0 times*; `npm run lint` neko nebrīdināja.
+4. Bez `if (!result.ok) return;`: `npm test` izgāja, bet `npm run build` deva TS2339 (*Property 'project' does not exist on type 'ValidationResult'*). Tāpēc CI dara abas komandas.
+5. Ar salauztu validāciju GitHub palaidiens krita solī *Run tests*; pēc labojuma jaunākais palaidiens ir zaļš.
+6. Katram testu failam salauzu attiecīgo kodu: krita tieši tā fails (`projectFilter.ts` → `projectFilter.test.ts`, `format.ts` → `format.test.ts`, `ProjectFilters.tsx` → `ProjectFilters.test.tsx`, `ErrorBox.tsx` → `ErrorBox.test.tsx`, filtrs → `ProjectList.test.tsx`).
 
 ## Pārbaude
 
-- `npm run build` un `npm run lint` — bez kļūdām un brīdinājumiem.
-- Dev režīmā `/`: `projects.json`, `deadlines.json` un `forecast` katrs divreiz, pirmais
-  atcelts; preview režīmā — katrs vienreiz.
-- Navigācijā starp lapām projekti un termiņi vairs netiek ielādēti; `forecast` parādās
-  katru reizi, kad atver Dashboard.
-- *Try again* pēc bloķēta `deadlines.json`: *Loading deadlines…* → saraksts, atkārtoti ielādēts
-  tikai `deadlines.json`.
-- Ar `setTimeout` projektu ielādē `/projects/p-responsive-portfolio` vispirms rāda
-  *Loading project…*, nekad *Project not found*.
-- 390 px logā *See all* un *Open project* atver lapu no augšas (`scrollY = 0`); *Open
-  resources* joprojām ritina līdz `#resources`.
-- Saglabāti arī visi 6. nedēļas gadījumi: maršruti, filtrs, forma, 404, localStorage.
+- `npm run lint`, `npm run build`, `npm test` — bez kļūdām un brīdinājumiem; 35/35 testi zaļi.
+- 7. nedēļas pārbaudes joprojām iziet: datu ielāde ar `useFetch`, atcelšana, ritinājums uz augšu, `#resources`, maršruti un forma.
+- Pārlūkā filtrs *All / Active / Done* darbojas kā 7. nedēļā, tikai loģika tagad ir `filterProjects`.
 
 ## Kontrolpunktu vēsture
 
-1. `Create week07-react-data from week06-router`
-2. `Pass an AbortSignal through the API layer`
-3. `Add the useFetch hook`
-4. `Load data in components and simplify main.tsx`
-5. `Scroll to the top on route change`
-6. Dokumentācija
+1. `Create week08-tests from week07-react-data`
+2. `Add Vitest and test the project filter`
+3. `Test dates and form validation`
+4. `Add component tests`
+5. `Run lint, build and tests in GitHub Actions`
+6. `Add the week 8 project baseline` (trūkstošie kopētie faili CI labošanai)
+7. `Ignore generated files in oxlint`
+8. `Break validation on purpose` → `Restore validation after the CI experiment`
+9. Dokumentācija
 
 ## Autors
 
