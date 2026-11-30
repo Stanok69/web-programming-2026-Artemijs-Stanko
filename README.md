@@ -21,6 +21,8 @@ Web programmēšanas kursa semestra darbu repozitorijs.
   maiņas.
 - [`week08-tests`](./week08-tests) — CampusFlow ar 35 Vitest testiem un GitHub Actions, kas pēc
   katra push dara `npm run lint`, `npm run build` un `npm test`.
+- [`week09-security`](./week09-security) — drošības audits: drošs aprakstu formatējums, CSP
+  `preview` galvenē, `npm audit` CI un lēmumi `SECURITY.md`.
 
 ## Dokumentācija
 
@@ -40,6 +42,9 @@ Web programmēšanas kursa semestra darbu repozitorijs.
 - [week07 REFLECTION.md](./week07-react-data/REFLECTION.md)
 - [week08 AI_USAGE.md](./week08-tests/AI_USAGE.md)
 - [week08 REFLECTION.md](./week08-tests/REFLECTION.md)
+- [week09 AI_USAGE.md](./week09-security/AI_USAGE.md)
+- [week09 REFLECTION.md](./week09-security/REFLECTION.md)
+- [week09 SECURITY.md](./week09-security/SECURITY.md)
 
 ## Arhīvs
 

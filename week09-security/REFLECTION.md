@@ -1,25 +1,33 @@
 # Individuālā refleksija
 
-## 1. Kāpēc filtrs tika izcelts
+## 1. Ekranēšana, ko es vairs neuztveru kā pašsaprotamu
 
-Filtrs agrāk bija paslēpts `ProjectList.tsx` iekšā. Testēt komponenti ir grūtāk: jāuzzīmē React, jāatrod pogas pēc teksta. Tāpēc iznesu `filterProjects(projects, filter`) uz atsevišķu failu. Pēkšņi filtrs kļuva par parastu funkciju: ievads — izvads, bez React un bez DOM. Pirmais tests ar `all`, `active` un `done` uzrakstījās vienkārši. Pats pievienoju vēl divus gadījumus: nekas neatbilst un tukšs saraksts.
+8. nedēļā React ekranēšana bija vienkārši "tā jau ir". Šonedēļ ierakstīju projekta aprakstā `<img src="x" onerror="alert('XSS')">` un pārliecinājos: `alert` neparādījās, DOM nebija `<img>`, bet `<p>` bija redzams kā `&lt;img …&gt;`. Pēc tam uz laiku nomainīju rindu uz `dangerouslySetInnerHTML` — tas pats apraksts uzreiz izraisīja `alert('XSS')`, un tas atkārtojās pēc pārlādēšanas, jo apraksts glabājas `localStorage` ar atslēgu `campusflow.week09.localProjects`. Tas bija pirmais brīdis, kad "datu saglabāšana" un "drošība" man savienojās vienā ķēdē: kļūdaini saglabāts teksts tiek atkal ielikts lapā pēc katras pārlādēšanas.
 
-## 2. Zaļš tests vēl nav pierādījums
+Vēl izmēģināju `<script>alert('script')</script>` — ar `dangerouslySetInnerHTML` tas **neizpildījās**, bet `<b>Bold</b>` kļuva par īstu elementu. Secinājums: "script netiek izpildīts" vēl nav drošības pierādījums; pietiek ar vienu `<img onerror>`, lai iegūtu JavaScript izpildi.
 
-Salauzu `src/validation.ts`: nomainīju `title.length < 3` uz `< 2`. Krita tieši tests *rejects a title shorter than three characters*. `*Expected*` rādīja kļūdas objektu ar `title: "Title must be at least 3 characters."`, bet `*Received*` — veiksmīgu projektu ar virsrakstu `"ab"`. Savukārt tests ar `"abc"` palika zaļš: trīs rakstzīmes abos variantos ir pieņemamas. Tas mani piespieda domāt nevis "vai visi testi ir zaļi", bet "vai mani testi vispār spēj pamanīt kļūdu". Tāpēc pārbaudīju katru testu failu atsevišķi: salauzu attiecīgo kodu un skatīju, kurš fails kļūst sarkans.
+## 2. Kāpēc mans formāts ir tikai `**treknraksts**`
 
-## 3. Divas lietas, ko neatrada ne linteris, ne Vitest
+Pasūtītājs gribēja treknrakstu. Ātrais ceļš — atļaut HTML — izrādījās tieši tas caurums, kuru tikko biju demonstrējis. Tāpēc uzrakstīju `renderRichText`: sadalu tekstu ar `\n`, katru rindu ar `**`, nepāra daļas ieliku `<strong>`, pārējās paliku kā parasts React teksts. `<br>` rodas no mana elementa, ne no lietotāja HTML. Testā `shows HTML from the user as text, not as elements` pārbauda, ka `<img>` DOM vispār nav; kad īslaicīgi aizstāju funkciju ar `dangerouslySetInnerHTML`, krita 4 no 5 testiem. Tas mani pārliecināja, ka tests nav tikai "zaļš kvadrātiņš" — tas tieši sargā izvēlēto drošo pieeju.
 
-Bez `afterEach(cleanup)` otrais tests krita ar *Found multiple elements with the role "button" and name "Done"*. Pirmais tests bija izdzēsis savu komponenti tikai tad, kad tai vairs nebija jābūt redzamai; otrais redzēja abas pogu kopas. Bez `await userEvent.click(...)` tests ziņoja, ka `vi.fn()` izsaukts 0 reizes, lai gan kods šķita pareizs. `npm run lint` abos gadījumos klusēja. Secinājums: komponenšu testos svarīga ir arī vide un asinhronums, ne tikai apgalvojumi.
+Apzināti neveidoju pilnu markdown parseri. Nepāra `**` padara pēdējo daļu treknu (`"a **b"` → `b` treknrakstā); tas ir dokumentēts un pieņemami, jo mērķis bija tikai drošs minimāls formatējums, nevis visu markdown atbalsts. Jo mazāk noteikumu, jo mazāk vietu kļūdai.
 
-## 4. Kāpēc GitHub dara divas komandas
+## 3. CSP: divi izmēģinājumi, kas mainīja izpratni
 
-Izņēmu `if (!result.ok) return;` no validācijas testa. `npm test` bija zaļš — Vitest transformē TypeScript, bet neveic pilnu tipu pārbaudi. Savukārt `npm run build` (`tsc -b`) uzreiz deva TS2339: `Property 'project' does not exist on type 'ValidationResult'`. Tātad abas komandas nav dublēšana: viena pārbauda uzvedību, otra — tipus. Tagad CI secīgi dara lintu, būvējumu un testus, un es zinu, kas notiks, ja kaut viena no tām kritīs.
+Lai gan React nu jau ekranē, CSP ir otrā aizsardzības līnija. Galveni lieku `vite.config.ts` caur `preview.headers`, ne `<meta>`: izstrādes serveris ievieto inline skriptus un stilus, un stingra CSP tur salautu Vite darbu. Pārbaudīju Dokumenta atbildi `npm run preview` — tur galvene ir, visi maršruti strādā, konsolē nav kļūdu; savukārt `npm run dev` atbildē tās nav.
 
-## 5. Sarkans Actions cilnē
+Pirmais izmēģinājums: ar pagaidu `dangerouslySetInnerHTML` un `<img onerror="alert('XSS')">` uz gatavās lapas `alert` **neizpildījās**. Konsolē bija skaidrs ziņojums, ka inline notikumu apstrādātājs pārkāpj `script-src 'self'`. Otrais izmēģinājums: izņēmu `https://api.open-meteo.com` no `connect-src` — kartīte kļuva *Weather unavailable*, konsolē parādījās bloķēts `fetch`, un tīkla cilnē pieprasījums vispār neaizgāja. Tātad CSP nav tikai "garš teksts konfigurācijā": tā tieši izslēdz gan inline kodu, gan neparedzētus savienojumus. Abas pagaidu izmaiņas atjaunoju un nekommitēju.
 
-Izveidoju commit `Break validation on purpose` un izdarīju push. Actions cilnē palaidiens bija sarkans: soli *Lint* un *Type-check and build* izpildīja, bet solī *Run tests* krita tas pats validācijas tests ar `Expected`/`Received`. Pēc labojuma izdarīju jaunu commit un push — jaunākais palaidiens ir zaļš, un abi palaidieni ir redzami vēsturē. Tagad CI nav tikai "kaut kāds zaļš kvadrātiņš": es pats redzēju, kā tas reaģē uz salauztu kodu.
+## 4. Atkarību audits
 
-## 6. Kas palika no 7. nedēļas
+Pirms eksperimenta `npm audit` rādīja 0 ievainojamību. Instalēju `lodash@4.17.20` un auds uzreiz ziņoja **1 high**: četras dažādas problēmas — *Command Injection*, *ReDoS*, koda injekcija caur `_.template` un prototipa piesārņojums. `npm audit fix --dry-run` parādīja, ka labojums ir 4.18.1; pēc instalēšanas auds bija tīrs. Pēc tam pakotni izņēmu atpakaļ, un projekts palika bez lodash. Neizmantoju `--force`: tas var uzkraut jaunu galveno versiju un salauzt būvējumu. CI solim izvēlējos `--audit-level=high` — lai mazs padoms no kādas attālas `devDependencies` pakotnes nepadara katru push sarkanu, bet high joprojām aptur izlaidi.
 
-Lapa nav mainījusies: projekti un termiņi joprojām ielādējas ar `useFetch`, laikapstākļi — `WeatherCard` iekšā, navigācija ritina uz augšu, `#resources` joprojām strādā. Vienīgā būtiskā izmaiņa lietotnē ir filtra funkcija. Pārliecinājos, ka pārlūkā *All / Active / Done* darbojas tieši kā iepriekš — tagad vienīgi ar mazāk koda komponentē.
+## 5. Tokena un CSRF lēmums
+
+Ar ievainojamo kodu izmēģināju `<img src="x" onerror="alert(localStorage.getItem('campusflow.week09.localProjects'))">`. `alert` parādīja visu saglabāto projektu masīvu. Ja tur glabātos pieteikšanās tokens, XSS to iegūtu bez jebkādas piekļuves serverim. Tāpēc savā lēmumā `SECURITY.md` izvēlējos sīkfailu ar `HttpOnly; Secure; SameSite=Lax`: JavaScript to neredz, pārlūks pats pievieno pieprasījumiem, un `Secure` liek izmantot HTTPS.
+
+Tomēr sīkfails vien nav pietiekams — no citas vietnes var panākt, ka pārlūks nosūta pieprasījumu ar manu sīkfailu. Tā ir CSRF. `SameSite=Lax` aptur lielāko daļu šādu gadījumu, bet datus mainošiem pieprasījumiem es papildus prasītu CSRF tokenu un `Origin` pārbaudi. Ja CampusFlow vairs nebūtu jāatver no ārējām saitēm, izvēlētos `Strict`. Šis lēmums ir plāns nākotnei — šonedēļ pieteikšanās vēl nav, tāpēc to neieviešu kodā.
+
+## 6. Kas mainījās manā darbā kopumā
+
+8. nedēļā es pārbaudīju, ka tests pamanīs salauztu kodu. 9. nedēļā pārbaudīju, ka **uzbrukums netiek izpildīts** — ne caur React, ne caur CSP, ne caur atkarībām. Galvenā atšķirība: drošību nevar pierādīt ar vienu zaļu komandu. Jāredz gan `alert`, gan konsoles ziņojums, gan tīkla pieprasījums, gan audita izvade. Gala pārbaudē `npm run lint`, `npm run build`, `npm test` (40 testi 7 failos) un `npm audit` visi ir tīri; visi izmēģinājumi atjaunoti un `git status` ir tīrs.
